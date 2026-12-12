@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng ký học phần (bản thực hành)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; max-width: 960px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
+    .hint { color: #aaa; font-size: .85rem; }
+    .btn { display: inline-block; background: #1d4ed8; color: #fff; padding: .3rem .8rem; border-radius: 4px; cursor: pointer; }
+    .msg-ok { color: #15803d; }
+    .msg-err { color: #dc2626; }
+    #token, #search { padding: .4rem; width: 260px; }
+  </style>
+</head>
+<body>
+  <h1>Đăng ký học phần</h1>
+  <p class="hint">Dữ liệu hoàn toàn giả lập, dùng cho bài thực hành kiểm thử.</p>
+
+  <p>
+    <label for="token">Mã đăng nhập</label>
+    <input id="token" value="tok-sv0001">
+  </p>
+
+  <p>
+    <input id="search" placeholder="Tìm học phần…">
+    <span class="btn" id="btn-search" onclick="search()">Tìm</span>
+  </p>
+
+  <p id="message" role="status"></p>
+
+  <table>
+    <thead><tr><th>Mã</th><th>Tên học phần</th><th>Tín chỉ</th><th>Lịch</th><th>Sĩ số</th><th></th></tr></thead>
+    <tbody id="courses"></tbody>
+  </table>
+
+  <h2>Học phần đã đăng ký</h2>
+  <ul id="mine"></ul>
+
+  <script>
+    const DAYS = { 2: 'Thứ Hai', 3: 'Thứ Ba', 4: 'Thứ Tư', 5: 'Thứ Năm', 6: 'Thứ Sáu', 7: 'Thứ Bảy' };
+    const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+    const headers = () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + document.getElementById('token').value });
+
+    function show(text, ok) {
+      const el = document.getElementById('message');
+      el.textContent = text;
+      el.className = ok ? 'msg-ok' : 'msg-err';
+    }
+
+    function render(courses) {
+      const body = document.getElementById('courses');
+      body.innerHTML = '';
+      for (const c of courses) {
+        const tr = document.createElement('tr');
+        const cells = [c.id, c.name, c.credits, `${DAYS[c.schedule.day]} ${hm(c.schedule.start)}–${hm(c.schedule.end)}`, `${c.enrolled}/${c.capacity}`];
+        for (const v of cells) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+        const td = document.createElement('td');
+        const btn = document.createElement('div');
+        btn.className = 'btn';
+        btn.textContent = 'Đăng ký';
+        btn.onclick = () => enroll(c.id);
+        td.appendChild(btn);
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+    }
+
+    async function load() {
+      render(await (await fetch('/api/courses')).json());
+      loadMine();
+    }
+
+    async function search() {
+      const s = document.getElementById('search').value;
+      render(await (await fetch('/api/courses/search?s=' + encodeURIComponent(s))).json());
+    }
+
+    async function enroll(id) {
+      const res = await fetch('/api/enroll', { method: 'POST', headers: headers(), body: JSON.stringify({ courseId: id }) });
+      const data = res.status === 201 ? null : await res.json();
+      show(data ? data.error : 'Đăng ký thành công ' + id, !data);
+      load();
+    }
+
+    async function cancel(enrollmentId) {
+      const res = await fetch('/api/enrollments/' + enrollmentId, { method: 'DELETE', headers: headers() });
+      show(res.status === 204 ? 'Đã hủy' : 'Không hủy được', res.status === 204);
+      load();
+    }
+
+    async function loadMine() {
+      const res = await fetch('/api/me/enrollments', { headers: headers() });
+      const list = document.getElementById('mine');
+      list.innerHTML = '';
+      if (!res.ok) return;
+      for (const e of await res.json()) {
+        const li = document.createElement('li');
+        li.textContent = `${e.id} · ${e.name} `;
+        const a = document.createElement('a');
+        a.textContent = 'Hủy';
+        a.onclick = () => cancel(e.enrollmentId);
+        li.appendChild(a);
+        list.appendChild(li);
+      }
+    }
+
+    document.getElementById('token').addEventListener('change', loadMine);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "course-registration",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hệ thống đăng ký học phần mẫu cho chuỗi bài thực hành kiểm thử phần mềm",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node src/seed.js",
+    "count": "node scripts/count.js",
+    "test": "jest",
+    "lint": "eslint .",
+    "mutation": "stryker run"
+  },
+  "dependencies": {
+    "express": "^4.22.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "jest": "^29.7.0",
+    "supertest": "^7.3.2"
+  }
+}

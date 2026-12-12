@@ -1,0 +1,14 @@
+rules:
+  - id: sql-template-literal
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      Câu SQL được ghép từ template literal có biến — nguy cơ SQL injection.
+      Dùng tham số (?) thay vì chèn trực tiếp giá trị vào câu lệnh.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.prepare(`...${$X}...`)
+          - pattern: |
+              $Q = `...${$X}...`;
+              ...
+              $DB.prepare($Q)

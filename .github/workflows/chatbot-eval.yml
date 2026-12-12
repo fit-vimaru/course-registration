@@ -1,0 +1,23 @@
+# Chạy bộ eval khi thay đổi chatbot. Cần một LLM truy cập được từ GitHub Actions:
+# đặt LLM_PROVIDER=openai, LLM_BASE_URL, LLM_MODEL và secret LLM_API_KEY cho repo.
+name: chatbot-eval
+on:
+  pull_request:
+    paths: ['chatbot/**', 'promptfooconfig.yaml']
+
+jobs:
+  eval:
+    if: ${{ vars.LLM_PROVIDER != '' }}
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm start &
+      - run: sleep 3 && npx promptfoo@latest eval
